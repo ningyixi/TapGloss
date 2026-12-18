@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let options = Preferences()
     private lazy var lookups = LookupController(options: options, url: Bundle.main.url(forResource: "gloss", withExtension: "sqlite3"))
     private var item: NSStatusItem!
+    let shortcuts = ShortcutManager()
+    private lazy var paragraph = ParagraphWindow()
     private var settings: NSWindow?
     private var checkAccess: Timer?
 
@@ -16,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         item.menu = menu
         options.onChange = { [weak self] in self?.update() }
         options.sample = { [weak self] word, point in self?.lookups.trySample(word, at: point) }
+        shortcuts.action = { [weak self] in self?.showParagraph() }
+        shortcuts.start()
         update()
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(switchedApp),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
@@ -62,6 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             return entry
         }
         menu.addItem(.sectionHeader(title: "点译  ·  英语（美国）→ 简体中文"))
+        if shortcuts.enabled {
+            _ = add("段落翻译    " + shortcuts.shortcut.label, #selector(showParagraph))
+        }
         if options.trusted {
             add("双击取词", #selector(toggle)).state = options.enabled ? .on : .off
             if let app = NSWorkspace.shared.frontmostApplication,
@@ -93,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.isReleasedWhenClosed = false
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
-            let host = NSHostingView(rootView: SettingsView(options: options))
+            let host = NSHostingView(rootView: SettingsView(options: options, shortcuts: shortcuts))
             host.sizingOptions = [.preferredContentSize, .minSize, .maxSize]
             window.contentView = host
             window.setContentSize(host.fittingSize)
@@ -105,6 +112,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         settings?.makeKeyAndOrderFront(nil)
     }
 
-    func windowWillClose(_ notification: Notification) { lookups.cancel() }
+    @objc private func showParagraph() {
+        lookups.cancel()
+        paragraph.present()
+    }
+
+    func windowDidResignKey(_ notification: Notification) { shortcuts.finishRecording() }
+    func applicationWillTerminate(_ notification: Notification) { shortcuts.stop() }
+    func windowWillClose(_ notification: Notification) { shortcuts.finishRecording(); lookups.cancel() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

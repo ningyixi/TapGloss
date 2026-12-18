@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import GlossCore
 import SwiftUI
 
@@ -89,9 +90,59 @@ struct InterfaceChecks {
             } else {
                 print("System fallback unavailable on this machine.")
             }
+            let shortcuts = delegate.shortcuts
+            shortcuts.setEnabled(false)
+            precondition(!shortcuts.enabled)
+            shortcuts.record()
+            shortcuts.accept(Shortcut(key: 17, flags: 6912, label: "⌃⌥⇧⌘T"))
+            precondition(shortcuts.enabled && !shortcuts.recording)
+            precondition(ShortcutManager().shortcut == shortcuts.shortcut)
+            shortcuts.record()
+            shortcuts.finishRecording()
+            precondition(shortcuts.enabled && !shortcuts.recording)
+            var event: EventRef?
+            var id = EventHotKeyID(signature: 0x54474C53, id: 1)
+            precondition(CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed),
+                                     GetCurrentEventTime(), 0, &event) == noErr)
+            precondition(SetEventParameter(event, EventParamName(kEventParamDirectObject),
+                                           EventParamType(typeEventHotKeyID), MemoryLayout<EventHotKeyID>.size, &id) == noErr)
+            precondition(SendEventToEventTarget(event, GetApplicationEventTarget()) == noErr)
+            ReleaseEvent(event)
+            try await Task.sleep(for: .milliseconds(150))
+            guard let panel = app.windows.compactMap({ $0 as? ParagraphWindow }).first,
+                  let editor = findEditor(panel.contentView!) else { fail("Missing paragraph editor") }
+            print("Editor focused:", panel.firstResponder === editor)
+            editor.insertText("Discard this", replacementRange: NSRange(location: 0, length: 0))
+            try await Task.sleep(for: .milliseconds(100))
+            guard panel.model.source == "Discard this" else { fail("Editing did not update translation input") }
+            panel.model.source = "Every discovery begins with curiosity. We learn something new every day."
+            try await Task.sleep(for: .milliseconds(250))
+            precondition(!panel.model.busy && panel.model.result.isEmpty)
+            for _ in 0..<80 {
+                try await Task.sleep(for: .milliseconds(100))
+                if !panel.model.result.isEmpty || panel.model.failed { break }
+            }
+            print("Paragraph result:", panel.model.result, panel.model.hint)
+            if #available(macOS 26, *), !panel.model.failed {
+                precondition(panel.model.result.contains("好奇"))
+            }
+            try await Task.sleep(for: .milliseconds(100))
+            try snapshot(panel.contentView!, "paragraph")
+            panel.close()
+            precondition(panel.model.source.isEmpty && panel.model.result.isEmpty)
+            shortcuts.stop()
+            UserDefaults.standard.removeObject(forKey: "shortcut")
+            UserDefaults.standard.removeObject(forKey: "paragraphDisabled")
+            print("Paragraph and shortcut checks passed.")
             exit(EXIT_SUCCESS)
         }
         withExtendedLifetime(delegate) { app.run() }
+    }
+
+    @MainActor
+    static func findEditor(_ root: NSView) -> NSTextView? {
+        if let text = root as? NSTextView, text.isEditable { return text }
+        return root.subviews.compactMap(findEditor).first
     }
 
     @MainActor

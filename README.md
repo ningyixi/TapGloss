@@ -9,6 +9,14 @@ Double-click an English word on macOS to see its Simplified Chinese meaning next
   <img src="Docs/lemma-dark.png" height="74" alt="begins 的原形是 begin，释义为开始">
 </p>
 
+## 段落翻译 · Paragraph translation
+
+Press **⌥⌘T** to open the movable window. Paste or type English and pause for 400 ms to translate locally. Change the shortcut or disable it under 设置与试用 → 段落翻译.
+
+按 **⌥⌘T** 打开段落翻译窗口，输入或粘贴英文，停顿 400 毫秒后自动显示简体中文。拖动标题栏移动窗口，可拉伸调整大小，按 Esc 或 ⌘W 关闭并清空内容。点「复制译文」可将中文写入剪贴板。
+
+点菜单栏书本 → 设置与试用 → 段落翻译，点击当前快捷键即可录制新组合，按 Esc 取消。开关独立于双击取词。段落翻译需要 macOS 26 及本机英语和简体中文翻译语言包，无需辅助功能或屏幕录制权限。
+
 ## 第一次使用
 
 1. 将 `TapGloss.app` 放到「应用程序」并打开。可以先双击试读句子里的 **curiosity**。
@@ -19,11 +27,11 @@ Double-click an English word on macOS to see its Simplified Chinese meaning next
 
 ## 取词范围与隐私
 
-- 语言固定为美式英语 → 简体中文。内置词典提供常见词义，可识别部分变形、缩写、所有格、连字符和缩约形式。只处理一个词，词义不根据上下文推断。
+- 语言固定为美式英语 → 简体中文。内置词典提供常见词义，可识别部分变形、缩写、所有格、连字符和缩约形式。双击取词只处理一个词，词义不根据上下文推断。
 - 本地 SQLite 词典包含约 39.9 万个可查词形。macOS 26 或更高版本如果已安装对应语言模型，词典未命中时会尝试 Apple 本机翻译。两者都没有结果时会显示「未找到中文释义」。
 - 跨应用取词依赖原应用通过 macOS 辅助功能提供选区。部分自绘界面、图片、扫描件和受保护内容可能无法取词。点译会跳过系统标记的密码框、安全输入和部分密码管理器。
 - 「屏幕识词」默认关闭。打开后需要额外授权屏幕录制。仅在已识别为文本区域却无法取得选词时，截取点击附近最多 380 × 88 点的区域，交给 Vision 本地识别。图像不落盘。这个模式可能识别有误。
-- 无账号，无翻译服务器，不读写剪贴板，不保存查词历史。显示释义期间，按键事件仅用于关闭浮窗，不读取按键内容。
+- 无账号，无翻译服务器，不自动读取剪贴板，不保存查词历史。显示释义期间，按键事件仅用于关闭浮窗，不读取按键内容。
 
 ## Build and verify
 

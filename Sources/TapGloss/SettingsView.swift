@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var options: Preferences
+    let shortcuts: ShortcutManager
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color {
@@ -57,6 +58,8 @@ struct SettingsView: View {
             .background(ink.opacity(scheme == .dark ? 0.11 : 0.065), in: RoundedRectangle(cornerRadius: 15))
 
             VStack(alignment: .leading, spacing: 12) {
+                ShortcutSettings(manager: shortcuts)
+                Divider()
                 Toggle(isOn: Binding(get: { options.login }, set: options.setLogin)) {
                     Label("登录时自动启动", systemImage: "power").frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -75,7 +78,7 @@ struct SettingsView: View {
             .toggleStyle(.switch).tint(.teal)
             .padding(16).background(surface, in: RoundedRectangle(cornerRadius: 15))
 
-            Label("本机翻译，不保存查词记录，不读写剪贴板。", systemImage: "lock")
+            Label("本机翻译，不保存查词记录，不自动读取剪贴板。", systemImage: "lock")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
         }
